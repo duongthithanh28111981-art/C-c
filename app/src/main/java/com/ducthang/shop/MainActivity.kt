@@ -1,6 +1,5 @@
 package com.ducthang.shop
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -11,208 +10,121 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
-    
-    private val projectionManager by lazy { getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager }
+    private lateinit var projectionManager: MediaProjectionManager
+
+    private val screenCaptureLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK && result.data != null) {
+            val intent = Intent(this, ScreenCaptureService::class.java).apply {
+                putExtra("resultCode", result.resultCode)
+                putExtra("data", result.data)
+            }
+            startForegroundService(intent)
+            Toast.makeText(this, "Đã cấp quyền chụp màn hình!", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Bạn chưa cấp quyền chụp màn hình!", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!Settings.System.canWrite(this)) {
-            val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
-            intent.data = Uri.parse("package:$packageName")
-            startActivity(intent)
-        }
+        projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
 
         setContent {
-            DucThangTheme {
-                MainScreen(this, projectionManager)
+            AimTheme {
+                AimScreen(this, projectionManager, screenCaptureLauncher)
             }
         }
     }
 }
 
-@SuppressLint("DefaultLocale")
 @Composable
-fun MainScreen(context: Context, projectionManager: MediaProjectionManager) {
-    var isTouchOptimize by remember { mutableStateOf(false) }
-    var isScreenSensitive by remember { mutableStateOf(false) }
-    var isCenterTouch by remember { mutableStateOf(false) }
-    var isSmoothScreen by remember { mutableStateOf(false) }
-    var isSmooth50 by remember { mutableStateOf(false) }
-    var isTouchStabilizer by remember { mutableStateOf(false) }
-    var isDrag60 by remember { mutableStateOf(false) }
-    var isHeadLock by remember { mutableStateOf(false) }
-    var isAimLockEnabled by remember { mutableStateOf(false) }
-
-    val scrollState = rememberScrollState()
+fun AimScreen(context: Context, projectionManager: MediaProjectionManager, launcher: androidx.activity.result.ActivityResultLauncher<Intent>) {
+    var isAimOn by remember { mutableStateOf(false) }
+    var accessOn by remember { mutableStateOf(false) }
+    var overlayOn by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF1A1A1A))
-            .verticalScroll(scrollState)
+        modifier = Modifier.fillMaxSize().background(Color(0xFF121212)).verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(colors = listOf(Color(0xFFC62828), Color(0xFFB71C1C))))
-                .padding(24.dp)
-        ) {
-            Column {
-                Text("DUC THANG SHOP", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Text("Tối ưu Touch & AimLock FF", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
-            }
+        Text("AIMBOT FREE FIRE VN", color = Color.GREEN, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Column(modifier = Modifier.fillMaxWidth().background(Color(0xFF2A2A2A), RoundedCornerShape(4.dp)).padding(16.dp)) {
+            Row { Text("Accessibility:", color = Color.White, modifier = Modifier.width(120.dp)); Text(if (accessOn) "✔" else "✘", color = if (accessOn) Color.GREEN else Color.RED) }
+            Row { Text("Màn hình:", color = Color.White, modifier = Modifier.width(120.dp)); Text("✔", color = Color.GREEN) }
+            Row { Text("Overlay:", color = Color.White, modifier = Modifier.width(120.dp)); Text(if (overlayOn) "✔" else "✘", color = if (overlayOn) Color.GREEN else Color.RED) }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        SectionHeader("Tối ưu cảm ứng")
-        CustomToggleItem("Tối ưu Touch", "Giảm độ trễ chạm", isTouchOptimize) { isTouchOptimize = it }
-        CustomToggleItem("Tối ưu nhạy màn", "Tối ưu thao tác cảm ứng", isScreenSensitive) { isScreenSensitive = it }
-        CustomToggleItem("Căn giữa cảm ứng", "Hiệu chỉnh offset màn hình", isCenterTouch) { isCenterTouch = it }
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SectionHeader("Làm mượt màn hình")
-        CustomToggleItem("Smooth Screen", "Tùy chọn hiển thị giao diện", isSmoothScreen) { isSmoothScreen = it }
-        CustomToggleItem("Smooth 50%", "Tùy chọn tinh chỉnh cảm ứng", isSmooth50) { isSmooth50 = it }
-        CustomToggleItem("Touch Stabilizer", "Ổn định thao tác chạm", isTouchStabilizer) { isTouchStabilizer = it }
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SectionHeader("Tối ưu Game (Free Fire)")
-        var touchName by remember { mutableStateOf("") }
-        OutlinedTextField(
-            value = touchName,
-            onValueChange = { touchName = it },
-            label = { Text("Đặt tên Touch Game", color = Color.Gray) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Color(0xFFC62828),
-                unfocusedBorderColor = Color.Gray,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
-            )
-        )
-        CustomToggleItem("Drag 60%", "Tăng tỉ lệ vào đầu 60% (Overlay)", isDrag60) { isDrag60 = it }
-        CustomToggleItem("HeadLock", "Hỗ trợ vào đầu kẻ địch dễ hơn", isHeadLock) { isHeadLock = it }
+        AimButton("1. CẤP QUYỀN CHỤP MÀN HÌNH") {
+            launcher.launch(projectionManager.createScreenCaptureIntent())
+        }
+        AimButton("2. BẬT ACCESSIBILITY (VUỐT)") {
+            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            accessOn = true
+        }
+        AimButton("3. BẬT OVERLAY (NÚT NỔI)") {
+            if (!Settings.canDrawOverlays(context)) {
+                context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")))
+            } else {
+                overlayOn = true
+            }
+        }
+        AimButton("4. CẤP QUYỀN USAGE ACCESS") {
+            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        }
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        Text(
-            text = "AIMBOT FREE FIRE VN",
-            color = Color(0xFF00FF00),
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-
-        var isAccessibilityOn by remember { mutableStateOf(false) }
-        var isOverlayOn by remember { mutableStateOf(false) }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-                .background(Color(0xFF2D2D2D), RoundedCornerShape(8.dp))
-                .padding(16.dp)
-        ) {
-            Row { Text("Accessibility:", color = Color.White, fontSize = 16.sp, modifier = Modifier.width(120.dp)); Text(if(isAccessibilityOn) "✔" else "✘", color = if(isAccessibilityOn) Color.GREEN else Color.RED, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-            Row { Text("Màn hình:", color = Color.White, fontSize = 16.sp, modifier = Modifier.width(120.dp)); Text("✘", color = Color.RED, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-            Row { Text("Overlay:", color = Color.White, fontSize = 16.sp, modifier = Modifier.width(120.dp)); Text(if(isOverlayOn) "✔" else "✘", color = if(isOverlayOn) Color.GREEN else Color.RED, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-        }
-
-        Button(
-            onClick = {
-                val intent = projectionManager.createScreenCaptureIntent()
-                (context as ComponentActivity).startActivity(intent)
-                Toast.makeText(context, "Cần cấp quyền chụp màn hình", Toast.LENGTH_SHORT).show()
-            },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E0E0)),
-            shape = RoundedCornerShape(4.dp)
-        ) { Text("1. CẤP QUYỀN CHỤP MÀN HÌNH", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-
-        Button(
-            onClick = {
-                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                isAccessibilityOn = true
-            },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E0E0)),
-            shape = RoundedCornerShape(4.dp)
-        ) { Text("2. BẬT ACCESSIBILITY (VUỐT)", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-
-        Button(
-            onClick = {
-                if (!Settings.canDrawOverlays(context)) {
-                    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
-                    context.startActivity(intent)
-                } else {
-                    context.startService(Intent(context, FloatingService::class.java))
-                    isOverlayOn = true
-                    Toast.makeText(context, "Đã bật nút nổi Overlay", Toast.LENGTH_SHORT).show()
-                }
-            },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E0E0)),
-            shape = RoundedCornerShape(4.dp)
-        ) { Text("3. BẬT OVERLAY (NÚT NỔI)", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-
-        Button(
-            onClick = {
-                val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                context.startActivity(intent)
-            },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E0E0)),
-            shape = RoundedCornerShape(4.dp)
-        ) { Text("4. CẤP QUYỀN USAGE ACCESS", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("KÍCH HOẠT AIMBOT", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            CustomSwitch(isAimLockEnabled) {
-                isAimLockEnabled = it
-                AimbotService.isAimbotActive = it
-                if (it && !isAccessibilityOn) {
-                    Toast.makeText(context, "Hãy bật quyền Accessibility trước!", Toast.LENGTH_LONG).show()
-                    isAimLockEnabled = false
-                    AimbotService.isAimbotActive = false
-                }
-            }
+            Switch(
+                checked = isAimOn,
+                onCheckedChange = { 
+                    isAimOn = it
+                    AimEngine.enabled = it
+                },
+                colors = SwitchDefaults.colors(checkedTrackColor = Color.GREEN)
+            )
         }
-        Spacer(modifier = Modifier.height(40.dp))
     }
 }
 
 @Composable
-fun SectionHeader(title: String) {
-    Text(title, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+fun AimButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0E0E0)),
+        shape = RoundedCornerShape(4.dp)
+    ) { Text(text, color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
-fun CustomToggleItem(title: String, subtitle: String, isChecked: Boolean, onToggle: (Boolean) -> Unit) {
+fun AimTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = lightColorScheme(primary = Color.GREEN, background = Color(0xFF121212), surface = Color(0xFF2A2A2A)),
+        content = content
+    )
+}cked: Boolean, onToggle: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(Color(0xFF2D2D2D), RoundedCornerShape(16.dp)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
