@@ -2,9 +2,9 @@ package com.ducthang.shop
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
@@ -20,6 +20,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+// QUAN TRỌNG: Import Color của Compose, không phải của Android
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,7 +37,12 @@ class MainActivity : ComponentActivity() {
                 putExtra("resultCode", result.resultCode)
                 putExtra("data", result.data)
             }
-            startForegroundService(intent)
+            // FIX CHO ANDROID 8
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
             Toast.makeText(this, "Đã cấp quyền chụp màn hình!", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "Bạn chưa cấp quyền chụp màn hình!", Toast.LENGTH_SHORT).show()
@@ -63,13 +70,13 @@ fun AimScreen(context: Context, projectionManager: MediaProjectionManager, launc
     Column(
         modifier = Modifier.fillMaxSize().background(Color(0xFF121212)).verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
-        Text("AIMBOT FREE FIRE VN", color = Color.GREEN, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("AIMBOT FREE FIRE VN", color = Color.Green, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(16.dp))
 
         Column(modifier = Modifier.fillMaxWidth().background(Color(0xFF2A2A2A), RoundedCornerShape(4.dp)).padding(16.dp)) {
-            Row { Text("Accessibility:", color = Color.White, modifier = Modifier.width(120.dp)); Text(if (accessOn) "✔" else "✘", color = if (accessOn) Color.GREEN else Color.RED) }
-            Row { Text("Màn hình:", color = Color.White, modifier = Modifier.width(120.dp)); Text("✔", color = Color.GREEN) }
-            Row { Text("Overlay:", color = Color.White, modifier = Modifier.width(120.dp)); Text(if (overlayOn) "✔" else "✘", color = if (overlayOn) Color.GREEN else Color.RED) }
+            Row { Text("Accessibility:", color = Color.White, modifier = Modifier.width(120.dp)); Text(if (accessOn) "✔" else "✘", color = if (accessOn) Color.Green else Color.Red) }
+            Row { Text("Màn hình:", color = Color.White, modifier = Modifier.width(120.dp)); Text("✔", color = Color.Green) }
+            Row { Text("Overlay:", color = Color.White, modifier = Modifier.width(120.dp)); Text(if (overlayOn) "✔" else "✘", color = if (overlayOn) Color.Green else Color.Red) }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -102,7 +109,7 @@ fun AimScreen(context: Context, projectionManager: MediaProjectionManager, launc
                     isAimOn = it
                     AimEngine.enabled = it
                 },
-                colors = SwitchDefaults.colors(checkedTrackColor = Color.GREEN)
+                colors = SwitchDefaults.colors(checkedTrackColor = Color.Green)
             )
         }
     }
@@ -121,37 +128,7 @@ fun AimButton(text: String, onClick: () -> Unit) {
 @Composable
 fun AimTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = lightColorScheme(primary = Color.GREEN, background = Color(0xFF121212), surface = Color(0xFF2A2A2A)),
-        content = content
-    )
-}cked: Boolean, onToggle: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(Color(0xFF2D2D2D), RoundedCornerShape(16.dp)).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            Text(subtitle, fontSize = 13.sp, color = Color.Gray)
-        }
-        CustomSwitch(isChecked, onToggle)
-    }
-}
-
-@Composable
-fun CustomSwitch(isChecked: Boolean, onToggle: (Boolean) -> Unit) {
-    val thumbOffset by animateFloatAsState(targetValue = if (isChecked) 24f else 0f, label = "thumb")
-    Box(
-        modifier = Modifier.width(52.dp).height(28.dp).clip(CircleShape).background(if (isChecked) Color(0xFFC62828) else Color(0xFF555555)).clickable { onToggle(!isChecked) }.padding(4.dp)
-    ) {
-        Box(modifier = Modifier.offset(x = thumbOffset.dp).size(20.dp).clip(CircleShape).background(Color.White))
-    }
-}
-
-@Composable
-fun DucThangTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = lightColorScheme(primary = Color(0xFFC62828), background = Color(0xFF1A1A1A), surface = Color(0xFF2D2D2D)),
+        colorScheme = lightColorScheme(primary = Color.Green, background = Color(0xFF121212), surface = Color(0xFF2A2A2A)),
         content = content
     )
 }
