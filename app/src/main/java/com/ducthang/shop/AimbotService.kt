@@ -5,11 +5,9 @@ import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
 
-class AimbotService : AccessibilityService() {
-
+class AimService : AccessibilityService() {
     companion object {
-        var instance: AimbotService? = null
-        var isAimbotActive = false
+        var instance: AimService? = null
     }
 
     override fun onServiceConnected() {
@@ -22,8 +20,7 @@ class AimbotService : AccessibilityService() {
         instance = null
     }
 
-    fun performAimDrag(startX: Float, startY: Float, endX: Float, endY: Float, duration: Long) {
-        if (!isAimbotActive) return
+    fun swipe(startX: Float, startY: Float, endX: Float, endY: Float, duration: Long) {
         val path = Path().apply {
             moveTo(startX, startY)
             lineTo(endX, endY)
